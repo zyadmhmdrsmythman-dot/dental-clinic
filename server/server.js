@@ -1,0 +1,134 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import dotenv from 'dotenv';
+import connectDB from './config/db.js';
+import appointmentRoutes from './routes/appointmentRoutes.js';
+import scheduleRoutes from './routes/scheduleRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
+import userRoutes from './routes/userRoutes.js';
+import { notFound, errorHandler } from './middleware/errorMiddleware.js';
+import { sanitizeInput } from './middleware/authMiddleware.js';
+
+dotenv.config();
+
+// Connect to MongoDB
+connectDB();
+
+const app = express();
+
+// Trust first reverse proxy so rate limiters use real client IP
+app.set('trust proxy', 1);
+
+// Disable X-Powered-By to prevent framework fingerprinting
+app.disable('x-powered-by');
+
+// 1. HTTP Security Headers with Helmet
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'"],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+        imgSrc: ["'self'", 'data:', 'https:'],
+        connectSrc: ["'self'", 'http://localhost:*', 'https:'],
+      },
+    },
+    crossOriginEmbedderPolicy: false,
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
+
+// 2. Strict CORS policy
+const allowedOrigins = [
+  process.env.CLIENT_URL || 'http://localhost:5173',
+  'http://localhost:3000',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+];
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Allow requests with no origin (like mobile apps, curl, server-to-server) or in whitelist
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error('CORS: غير مسموح بالوصول من هذا النطاق'));
+      }
+    },
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+    ],
+    credentials: true,
+    maxAge: 86400, // 24 hours
+  })
+);
+
+// 3. Payload size limit (Prevents Denial of Service via large payloads)
+app.use(express.json({ limit: '10kb' }));
+app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+
+// 4. Input Sanitization (Prevents NoSQL injection & dangerous control characters)
+app.use(sanitizeInput);
+
+// 5. Global Rate Limiter: 200 requests per 15 minutes per IP
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 200,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'تم تجاوز الحد المسموح به من الطلبات، يرجى المحاولة بعد قليل.',
+  },
+});
+app.use('/api', globalLimiter);
+
+// 7. Rate Limiter for appointment creation (Anti-spam: 10 bookings per 15 mins per IP)
+const bookingLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'لقد قمت بحجز عدة مواعيد مؤخراً. يرجى الانتظار قليلاً قبل حجز موعد جديد.',
+  },
+});
+app.use('/api/appointments', (req, res, next) => {
+  if (req.method === 'POST') {
+    return bookingLimiter(req, res, next);
+  }
+  next();
+});
+
+// Health Check
+app.get('/api/health', (req, res) => {
+  res.status(200).json({
+    status: 'healthy',
+    secured: true,
+    service: 'Ayadati Dental Clinic API',
+    timestamp: new Date().toISOString(),
+  });
+});
+
+// Mount Routes
+app.use('/api/appointments', appointmentRoutes);
+app.use('/api/schedule', scheduleRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/users', userRoutes);
+
+// Error Handling Middleware
+app.use(notFound);
+app.use(errorHandler);
+
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => {
+  console.log(`🛡️ My clinic’s protected server operates under the highest security standards on port: ${PORT}`);
+});

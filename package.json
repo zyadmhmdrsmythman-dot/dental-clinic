@@ -1,0 +1,21 @@
+{
+  "name": "ayadati-dental-clinic-mern",
+  "version": "1.0.0",
+  "description": "Full-stack MERN Dental Clinic Web Application (عيادتي لطب وجراحة وتجميل الأسنان)",
+  "scripts": {
+    "server": "cd server && npm run dev",
+    "client": "cd client && npm run dev",
+    "install:all": "cd server && npm install && cd ../client && npm install"
+  },
+  "keywords": [
+    "mern",
+    "dental-clinic",
+    "react",
+    "express",
+    "mongodb",
+    "clerk",
+    "ayadati"
+  ],
+  "author": "Ayadati",
+  "license": "ISC"
+}

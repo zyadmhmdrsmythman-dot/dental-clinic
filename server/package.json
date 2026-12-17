@@ -1,0 +1,20 @@
+{
+  "name": "ayadati-server",
+  "version": "1.0.0",
+  "description": "Backend API for Ayadati Dental Clinic",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "@clerk/backend": "^3.31.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "mongoose": "^8.9.5"
+  }
+}
