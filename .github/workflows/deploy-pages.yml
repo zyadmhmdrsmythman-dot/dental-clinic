@@ -35,11 +35,11 @@ jobs:
       - name: Build
         working-directory: client
         env:
-          VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
-          VITE_CLINIC_PHONE: ${{ vars.VITE_CLINIC_PHONE }}
-          VITE_CLINIC_WHATSAPP: ${{ vars.VITE_CLINIC_WHATSAPP }}
-          VITE_CLINIC_NAME: ${{ vars.VITE_CLINIC_NAME }}
+          VITE_CLERK_PUBLISHABLE_KEY: pk_test_bXV0dWFsLXJvZGVudC0xNzgwLmNsZXJrLmFjY291bnRzLmRldiQ
+          VITE_API_BASE_URL: /api
+          VITE_CLINIC_PHONE: +201064607053
+          VITE_CLINIC_WHATSAPP: +201064607053
+          VITE_CLINIC_NAME: عيادتي لطب وتجميل الأسنان
         run: npm run build
 
       - name: Configure Pages
