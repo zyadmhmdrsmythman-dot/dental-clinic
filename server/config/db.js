@@ -15,7 +15,7 @@ const connectDB = async () => {
     console.log(`✅ تم الاتصال بقاعدة بيانات MongoDB بنجاح`);
   } catch (error) {
     console.error(`❌ Error connecting to MongoDB: ${error.message}`);
-    console.warn('💡 Make sure your MongoDB Atlas connection string is correctly configured in server/.env (e.g., mongodb+srv://admin:password@cluster.mongodb.net/ayadati)');
+    console.warn('💡 Make sure MONGODB_URI is configured correctly in server/.env.');
   }
 };
 
