@@ -55,6 +55,7 @@ const envClientOrigins = (process.env.CLIENT_URL || '')
 
 const allowedOrigins = [
   ...envClientOrigins,
+  'https://dental-clinic-roan-mu.vercel.app',
   process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
   process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
