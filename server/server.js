@@ -47,9 +47,14 @@ app.use(
   })
 );
 
-// 2. Strict CORS policy
+// 2. Strict CORS policy (supports localhost, CLIENT_URL list, and this project's Vercel domains)
+const envClientOrigins = (process.env.CLIENT_URL || '')
+  .split(',')
+  .map((item) => item.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+
 const allowedOrigins = [
-  process.env.CLIENT_URL || 'http://localhost:5173',
+  ...envClientOrigins,
   process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
   process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
@@ -59,25 +64,31 @@ const allowedOrigins = [
   'http://127.0.0.1:5173',
 ].filter(Boolean);
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      // Allow requests with no origin (like mobile apps, curl, server-to-server) or in whitelist
-      if (!origin || allowedOrigins.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error('CORS: غير مسموح بالوصول من هذا النطاق'));
-      }
-    },
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    allowedHeaders: [
-      'Content-Type',
-      'Authorization',
-    ],
-    credentials: true,
-    maxAge: 86400, // 24 hours
-  })
-);
+const vercelProjectOriginRegex = /^https:\/\/dental-clinic[a-z0-9-]*\.vercel\.app$/i;
+
+const isAllowedOrigin = (origin) => {
+  if (!origin) return true; // Mobile apps, curl, server-to-server
+  const normalized = origin.replace(/\/$/, '');
+  return allowedOrigins.includes(normalized) || vercelProjectOriginRegex.test(normalized);
+};
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (isAllowedOrigin(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('CORS: غير مسموح بالوصول من هذا النطاق'));
+    }
+  },
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true,
+  maxAge: 86400, // 24 hours
+  optionsSuccessStatus: 204,
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 // 3. Payload size limit (Prevents Denial of Service via large payloads)
 app.use(express.json({ limit: '10kb' }));

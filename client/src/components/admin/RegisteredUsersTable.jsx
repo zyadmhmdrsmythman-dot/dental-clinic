@@ -56,7 +56,6 @@ export default function RegisteredUsersTable() {
     setLoading(true);
     setError('');
     try {
-      await userService.syncAllUsers();
       const result = await userService.getRegisteredUsers({ search, page, limit: 20 });
       setUsers(result.users || []);
       setPagination(result.pagination || { page: 1, pages: 1, total: 0 });

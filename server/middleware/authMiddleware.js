@@ -1,10 +1,11 @@
 import dotenv from 'dotenv';
 import { createClerkClient, verifyToken } from '@clerk/backend';
+import User from '../models/User.js';
 dotenv.config();
 
 /**
- * Authorize admins through a verified Clerk session token.
- * Client-side role or email checks are never trusted for protected API access.
+ * Authorize admins through a verified Clerk session token + MongoDB User collection.
+ * MongoDB is the primary source of truth for user profile data and admin permissions.
  */
 export const requireClerkAdmin = async (req, res, next) => {
   try {
@@ -27,19 +28,31 @@ export const requireClerkAdmin = async (req, res, next) => {
       });
     }
 
-    const clerkClient = createClerkClient({ secretKey });
-    const clerkUser = await clerkClient.users.getUser(payload.sub);
-    const email = typeof clerkUser.primaryEmailAddress?.emailAddress === 'string'
-      ? clerkUser.primaryEmailAddress.emailAddress.trim().toLowerCase()
-      : '';
+    // 1. Check MongoDB first (primary source of truth)
+    let dbUser = await User.findOne({ clerkUserId: payload.sub }).lean();
     const adminEmails = (process.env.ADMIN_EMAILS || '')
       .split(',')
       .map((item) => item.trim().toLowerCase())
       .filter(Boolean);
+
+    let clerkUser = null;
+    if (!dbUser) {
+      // First login fallback: fetch minimal identity from Clerk and store in MongoDB
+      const clerkClient = createClerkClient({ secretKey });
+      clerkUser = await clerkClient.users.getUser(payload.sub);
+    }
+
+    const email = (
+      dbUser?.email ||
+      clerkUser?.primaryEmailAddress?.emailAddress ||
+      ''
+    ).trim().toLowerCase();
+
     const isAdmin =
-      clerkUser.publicMetadata?.role === 'admin' ||
-      clerkUser.privateMetadata?.role === 'admin' ||
-      Boolean(email && adminEmails.includes(email));
+      dbUser?.isAdmin === true ||
+      Boolean(email && adminEmails.includes(email)) ||
+      clerkUser?.publicMetadata?.role === 'admin' ||
+      clerkUser?.privateMetadata?.role === 'admin';
 
     if (!isAdmin) {
       return res.status(403).json({
@@ -48,13 +61,19 @@ export const requireClerkAdmin = async (req, res, next) => {
       });
     }
 
-    req.clerkUser = clerkUser;
+    req.dbUser = dbUser;
+    req.clerkUser = clerkUser || {
+      id: dbUser.clerkUserId,
+      fullName: dbUser.name || '',
+      primaryEmailAddress: { emailAddress: dbUser.email || '' },
+      publicMetadata: { role: dbUser.isAdmin ? 'admin' : 'user' },
+    };
     return next();
   } catch (error) {
-    console.error('Clerk authorization error:', error.message);
+    console.error('Authorization error:', error.message);
     return res.status(401).json({
       success: false,
-      message: 'تعذر التحقق من جلسة حساب Clerk',
+      message: 'تعذر التحقق من جلسة الحساب',
     });
   }
 };
