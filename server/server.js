@@ -3,6 +3,9 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import dotenv from 'dotenv';
+import path from 'path';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
 import connectDB from './config/db.js';
 import appointmentRoutes from './routes/appointmentRoutes.js';
 import scheduleRoutes from './routes/scheduleRoutes.js';
@@ -139,6 +142,28 @@ app.use('/api/appointments', appointmentRoutes);
 app.use('/api/schedule', scheduleRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/users', userRoutes);
+
+// Serve built React frontend if available (single full-stack deployment)
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const clientDistPath = path.resolve(__dirname, '../client/dist');
+
+if (fs.existsSync(clientDistPath)) {
+  app.use(express.static(clientDistPath));
+  app.get(/^(?!\/api).*/, (req, res) => {
+    res.sendFile(path.join(clientDistPath, 'index.html'));
+  });
+} else {
+  // Friendly root response when deployed as a standalone API server (e.g., Vercel Root Directory = server)
+  app.get('/', (req, res) => {
+    res.status(200).json({
+      success: true,
+      service: 'Ayadati Dental Clinic API',
+      status: 'running',
+      health: '/api/health',
+    });
+  });
+}
 
 // Error Handling Middleware
 app.use(notFound);
