@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth, useUser } from '@clerk/react';
+import { Toaster } from 'react-hot-toast';
 import { AppProvider, useApp } from './context/AppContext';
 import Navbar from './components/common/Navbar';
 import Footer from './components/common/Footer';
@@ -17,7 +18,7 @@ function MainLayout() {
   // Real Clerk User Authentication
   const { isLoaded, isSignedIn, user } = useUser();
   const { getToken } = useAuth();
-  const { isAdmin, language } = useApp();
+  const { isAdmin, language, theme } = useApp();
 
   useEffect(() => {
     setClerkTokenGetter(isSignedIn ? getToken : null);
@@ -76,6 +77,21 @@ function MainLayout() {
       className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-arabic selection:bg-brand-500 selection:text-white transition-colors duration-200"
       dir={language === 'ar' ? 'rtl' : 'ltr'}
     >
+      <Toaster
+        position="top-center"
+        toastOptions={{
+          duration: 4000,
+          style: {
+            borderRadius: '14px',
+            background: theme === 'dark' ? '#1e293b' : '#ffffff',
+            color: theme === 'dark' ? '#f8fafc' : '#0f172a',
+            border: theme === 'dark' ? '1px solid #334155' : '1px solid #e2e8f0',
+            direction: language === 'ar' ? 'rtl' : 'ltr',
+            fontWeight: 600,
+            fontSize: '14px',
+          },
+        }}
+      />
       {/* Top Navigation with Real Clerk Authentication & Role-Based Tabs */}
       <Navbar
         currentView={currentView}
@@ -120,6 +136,7 @@ export default function App() {
 
   return (
     <AppProvider clerkUser={user} isClerkLoaded={isLoaded} getClerkToken={getToken}>
+      <Toaster position="top-center" reverseOrder={false} />
       <MainLayout />
     </AppProvider>
   );

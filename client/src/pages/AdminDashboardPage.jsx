@@ -15,6 +15,7 @@ import AdminStatsCards from '../components/admin/AdminStatsCards';
 import RegisteredUsersTable from '../components/admin/RegisteredUsersTable';
 import { useApp } from '../context/AppContext';
 import { useClerk } from '@clerk/react';
+import toast from 'react-hot-toast';
 
 export default function AdminDashboardPage({ clerkUser }) {
   const { t, isAdmin, isAdminLoading, language } = useApp();
@@ -66,9 +67,21 @@ export default function AdminDashboardPage({ clerkUser }) {
       setAppointments((prev) =>
         prev.map((app) => (app._id === id ? { ...app, status: newStatus } : app))
       );
+      
+      const statusLabels = {
+        pending: language === 'ar' ? 'قيد الانتظار' : 'Pending',
+        confirmed: language === 'ar' ? 'مؤكد' : 'Confirmed',
+        completed: language === 'ar' ? 'مكتمل' : 'Completed',
+        cancelled: language === 'ar' ? 'ملغي' : 'Cancelled',
+      };
+      
+      const statusLabel = statusLabels[newStatus] || newStatus;
+      toast.success(language === 'ar' ? `تم تغيير الحالة بنجاح إلى: ${statusLabel}` : `Status updated successfully to: ${statusLabel}`);
+      
       scheduleService.getAdminStats().then((res) => setStats(res.stats || {}));
     } catch (err) {
-      alert(err.message || 'خطأ في تحديث الحالة');
+      const errorMsg = err.message || (language === 'ar' ? 'خطأ في تحديث الحالة' : 'Error updating status');
+      toast.error(errorMsg);
     }
   };
 
@@ -78,9 +91,11 @@ export default function AdminDashboardPage({ clerkUser }) {
     try {
       await appointmentService.deleteAppointment(id);
       setAppointments((prev) => prev.filter((app) => app._id !== id));
+      toast.success(language === 'ar' ? 'تم حذف الموعد بنجاح' : 'Appointment deleted successfully');
       scheduleService.getAdminStats().then((res) => setStats(res.stats || {}));
     } catch (err) {
-      alert(err.message || 'خطأ في حذف الموعد');
+      const errorMsg = err.message || (language === 'ar' ? 'خطأ في حذف الموعد' : 'Error deleting appointment');
+      toast.error(errorMsg);
     }
   };
 

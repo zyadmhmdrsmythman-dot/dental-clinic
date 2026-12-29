@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { scheduleService } from '../../services/scheduleService';
 import { useApp } from '../../context/AppContext';
+import toast from 'react-hot-toast';
 
 const DAYS_OF_WEEK = [
   { index: 6, nameAr: 'السبت', nameEn: 'Saturday' },
@@ -49,7 +50,7 @@ export default function ScheduleManager() {
       setOverrides(res.overrides || []);
     } catch (err) {
       console.error(err);
-      setMsg({ type: 'error', text: language === 'ar' ? 'تعذر جلب إعدادات الأيام، جاري استخدام القيم الافتراضية' : 'Failed to fetch schedule. Using defaults.' });
+      toast.error(language === 'ar' ? 'تعذر جلب إعدادات الأيام، جاري استخدام القيم الافتراضية' : 'Failed to fetch schedule. Using defaults.');
     } finally {
       setLoading(false);
     }
@@ -101,9 +102,9 @@ export default function ScheduleManager() {
           return [...prev, { ...current, isAvailable: updatedStatus }];
         }
       });
-      setMsg({ type: 'success', text: language === 'ar' ? 'تم تحديث حالة اليوم بنجاح' : 'Day status updated successfully' });
+      toast.success(language === 'ar' ? 'تم تحديث حالة اليوم بنجاح' : 'Day status updated successfully');
     } catch (err) {
-      setMsg({ type: 'error', text: err.message || 'Error updating schedule' });
+      toast.error(err.message || 'Error updating schedule');
     } finally {
       setSavingDay(null);
     }

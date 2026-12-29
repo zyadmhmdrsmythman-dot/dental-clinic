@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { appointmentService } from '../../services/appointmentService';
 import { useApp } from '../../context/AppContext';
+import toast from 'react-hot-toast';
 
 export default function BookingForm({ clerkUser, onBookingSuccess }) {
   const { t, translations, language } = useApp();
@@ -153,9 +154,12 @@ export default function BookingForm({ clerkUser, onBookingSuccess }) {
 
       const res = await appointmentService.createAppointment(payload);
       setSuccessData(res.appointment || payload);
+      toast.success(language === 'ar' ? 'تم حجز موعدك بنجاح' : 'Your appointment has been booked successfully');
       if (onBookingSuccess) onBookingSuccess(res.appointment);
     } catch (err) {
-      setErrorMsg(err.message || (language === 'ar' ? 'حدث خطأ أثناء حجز الموعد، يرجى المحاولة مرة أخرى' : 'An error occurred while booking. Please try again.'));
+      const errorText = err.message || (language === 'ar' ? 'حدث خطأ أثناء حجز الموعد، يرجى المحاولة مرة أخرى' : 'An error occurred while booking. Please try again.');
+      setErrorMsg(errorText);
+      toast.error(errorText);
     } finally {
       setSubmitting(false);
     }
