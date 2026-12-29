@@ -13,8 +13,10 @@ import { sanitizeInput } from './middleware/authMiddleware.js';
 
 dotenv.config();
 
-// Connect to MongoDB
-connectDB();
+// Attempt initial DB connection on local startup (serverless awaits per request)
+if (!process.env.VERCEL) {
+  connectDB().catch(() => {});
+}
 
 const app = express();
 
@@ -45,10 +47,14 @@ app.use(
 // 2. Strict CORS policy
 const allowedOrigins = [
   process.env.CLIENT_URL || 'http://localhost:5173',
+  process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
+  process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : null,
   'http://localhost:3000',
   'http://localhost:5173',
   'http://127.0.0.1:5173',
-];
+].filter(Boolean);
 
 app.use(
   cors({
@@ -118,6 +124,16 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// Ensure MongoDB is connected before database-backed API routes (important for serverless cold starts)
+app.use('/api', async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Mount Routes
 app.use('/api/appointments', appointmentRoutes);
 app.use('/api/schedule', scheduleRoutes);
@@ -129,6 +145,10 @@ app.use(notFound);
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`🛡️ My clinic’s protected server operates under the highest security standards on port: ${PORT}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`🛡️ My clinic’s protected server operates under the highest security standards on port: ${PORT}`);
+  });
+}
+
+export default app;
